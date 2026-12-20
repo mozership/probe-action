@@ -211,34 +211,54 @@ const BEFORE_RUN_ARGS = {
   fmt: ['fmt', '--check'],
 } as const
 
-export type BeforeRunCheck = keyof typeof BEFORE_RUN_ARGS
+// The checks a line of before-run may give arguments to. fmt takes none, so
+// that no argument makes it rewrite the file.
+const TAKES_ARGS: ReadonlySet<string> = new Set(['check'])
 
-function isBeforeRunCheck(name: string): name is BeforeRunCheck {
+// A check to run on each workflow file before running it, with the
+// arguments written after its name, given before the file.
+export interface BeforeRunCheck {
+  name: keyof typeof BEFORE_RUN_ARGS
+  args: string[]
+}
+
+function isBeforeRunName(name: string): name is BeforeRunCheck['name'] {
   return Object.hasOwn(BEFORE_RUN_ARGS, name)
 }
 
-// Parse the before-run input, names separated by newlines or commas, into the
-// checks to run on each workflow file before running it.
+// Parse the before-run input, checks separated by newlines or commas, into
+// the checks to run on each workflow file before running it. Each is a name,
+// and for check the arguments to give it, separated by whitespace, such as
+// `check --base origin/main`. The arguments are passed to probe as they are,
+// with no shell, so they cannot hold whitespace or commas.
 export function parseBeforeRun(input: string): BeforeRunCheck[] {
-  const names = input
-    .split(/[\r\n,]+/)
-    .map((name) => name.trim())
-    .filter((name) => name.length > 0)
-  for (const name of names) {
-    if (!isBeforeRunCheck(name)) {
+  const checks: BeforeRunCheck[] = []
+  for (const item of input.split(/[\r\n,]+/)) {
+    const [name, ...args] = item
+      .trim()
+      .split(/\s+/)
+      .filter((w) => w.length > 0)
+    if (name === undefined) continue
+    if (!isBeforeRunName(name)) {
       throw new Error(
         `Unknown 'before-run' value: ${name} (supported: ${Object.keys(BEFORE_RUN_ARGS).join(', ')})`,
       )
     }
+    if (args.length > 0 && !TAKES_ARGS.has(name)) {
+      throw new Error(
+        `'before-run' value ${name} takes no arguments: ${item.trim()}`,
+      )
+    }
+    checks.push({ name, args })
   }
-  return names as BeforeRunCheck[]
+  return checks
 }
 
 export function beforeRunArgs(
   check: BeforeRunCheck,
   workflow: string,
 ): string[] {
-  return [...BEFORE_RUN_ARGS[check], workflow]
+  return [...BEFORE_RUN_ARGS[check.name], ...check.args, workflow]
 }
 
 // Parse the path/paths inputs into a clean list of workflow file paths.

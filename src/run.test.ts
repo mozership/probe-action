@@ -98,7 +98,9 @@ describe('checkMode', () => {
   })
 
   it('accepts checks before workflows', () => {
-    expect(() => checkMode(['a.yml'], ['check', 'fmt'], false)).not.toThrow()
+    expect(() =>
+      checkMode(['a.yml'], parseBeforeRun('check, fmt'), false),
+    ).not.toThrow()
   })
 
   it('accepts install-only without a workflow', () => {
@@ -110,7 +112,9 @@ describe('checkMode', () => {
   })
 
   it('rejects checks without a workflow to check', () => {
-    expect(() => checkMode([], ['check'], false)).toThrow(/'path' or 'paths'/)
+    expect(() => checkMode([], parseBeforeRun('check'), false)).toThrow(
+      /'path' or 'paths'/,
+    )
   })
 
   it('rejects install-only with a workflow', () => {
@@ -118,21 +122,26 @@ describe('checkMode', () => {
   })
 
   it('rejects install-only with checks', () => {
-    expect(() => checkMode([], ['check'], true)).toThrow(/install-only/)
+    expect(() => checkMode([], parseBeforeRun('check'), true)).toThrow(
+      /install-only/,
+    )
   })
 })
 
 describe('parseBeforeRun', () => {
+  const check = { name: 'check', args: [] }
+  const fmt = { name: 'fmt', args: [] }
+
   it('splits names on newlines', () => {
-    expect(parseBeforeRun('check\nfmt\n')).toEqual(['check', 'fmt'])
+    expect(parseBeforeRun('check\nfmt\n')).toEqual([check, fmt])
   })
 
   it('splits names on commas and trims whitespace', () => {
-    expect(parseBeforeRun(' check , fmt ')).toEqual(['check', 'fmt'])
+    expect(parseBeforeRun(' check , fmt ')).toEqual([check, fmt])
   })
 
   it('handles CRLF line endings and empty lines', () => {
-    expect(parseBeforeRun('\r\ncheck\r\n\r\nfmt\r\n')).toEqual(['check', 'fmt'])
+    expect(parseBeforeRun('\r\ncheck\r\n\r\nfmt\r\n')).toEqual([check, fmt])
   })
 
   it('returns an empty array when nothing is provided', () => {
@@ -140,14 +149,31 @@ describe('parseBeforeRun', () => {
     expect(parseBeforeRun('  \n ')).toEqual([])
   })
 
+  it('takes the arguments written after check', () => {
+    expect(parseBeforeRun('check  --base origin/main\nfmt')).toEqual([
+      { name: 'check', args: ['--base', 'origin/main'] },
+      fmt,
+    ])
+    expect(parseBeforeRun('check --base origin/main, fmt')).toEqual([
+      { name: 'check', args: ['--base', 'origin/main'] },
+      fmt,
+    ])
+  })
+
+  it('rejects arguments to fmt', () => {
+    expect(() => parseBeforeRun('fmt --check')).toThrow(
+      /'before-run' value fmt takes no arguments: fmt --check/,
+    )
+    expect(() => parseBeforeRun('fmt -w')).toThrow(/takes no arguments/)
+  })
+
   it('rejects an unknown name', () => {
     expect(() => parseBeforeRun('check\nchek')).toThrow(
       /Unknown 'before-run' value: chek \(supported: check, fmt\)/,
     )
-  })
-
-  it('rejects a free-form command', () => {
-    expect(() => parseBeforeRun('fmt --check')).toThrow(/Unknown/)
+    expect(() => parseBeforeRun('lint --base main')).toThrow(
+      /Unknown 'before-run' value: lint/,
+    )
   })
 
   it('rejects names inherited from Object.prototype', () => {
@@ -157,11 +183,27 @@ describe('parseBeforeRun', () => {
 
 describe('beforeRunArgs', () => {
   it('runs check on the workflow', () => {
-    expect(beforeRunArgs('check', 'a.yml')).toEqual(['check', 'a.yml'])
+    expect(beforeRunArgs({ name: 'check', args: [] }, 'a.yml')).toEqual([
+      'check',
+      'a.yml',
+    ])
+  })
+
+  it('gives the arguments of check before the workflow', () => {
+    expect(
+      beforeRunArgs(
+        { name: 'check', args: ['--base', 'origin/main'] },
+        'a.yml',
+      ),
+    ).toEqual(['check', '--base', 'origin/main', 'a.yml'])
   })
 
   it('runs fmt only to check the workflow', () => {
-    expect(beforeRunArgs('fmt', 'a.yml')).toEqual(['fmt', '--check', 'a.yml'])
+    expect(beforeRunArgs({ name: 'fmt', args: [] }, 'a.yml')).toEqual([
+      'fmt',
+      '--check',
+      'a.yml',
+    ])
   })
 })
 

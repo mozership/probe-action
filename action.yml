@@ -14,7 +14,7 @@ inputs:
     required: false
     default: 'latest'
   before-run:
-    description: 'Checks to run on each workflow file of path/paths before running any of them, separated by newlines or commas: check (probe check), fmt (probe fmt --check)'
+    description: 'Checks to run on each workflow file of path/paths before running any of them, separated by newlines or commas: check (probe check, with any arguments written after it, such as check --base origin/main), fmt (probe fmt --check)'
     required: false
     default: ''
   options:
