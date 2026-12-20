@@ -124,6 +124,47 @@ jobs:
         env:
           OUTCOME: ${{ steps.unformatted.outcome }}
 
+  test-before-run-base:
+    name: Test Before Run with Arguments
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/serve
+
+      # The test is loosened in the work tree, so that the version committed
+      # at HEAD checks more than it.
+      - name: Loosen a test
+        run: sed -i 's/res.code == 200/res.code < 500/' test/basic-http.yml
+
+      - name: Check the workflow against HEAD before running it
+        uses: ./
+        with:
+          version: v1.48.0
+          path: test/basic-http.yml
+          before-run: check --base HEAD
+
+      - name: Check probe warns of the loosened test
+        run: |
+          out=$(probe check --base HEAD test/basic-http.yml)
+          echo "$out"
+          grep -F 'since HEAD, test loosened to res.code < 500, from res.code == 200' <<< "$out"
+
+      # --base reaches probe only if the arguments after check are given to
+      # it: a ref that is not there makes the check fail.
+      - name: Fail on a base that is not a commit
+        id: no-base
+        continue-on-error: true
+        uses: ./
+        with:
+          version: v1.48.0
+          path: test/basic-http.yml
+          before-run: check --base no-such-ref
+
+      - name: Check the step failed
+        run: test "$OUTCOME" = failure
+        env:
+          OUTCOME: ${{ steps.no-base.outcome }}
+
   test-platforms:
     name: Test Cross-Platform
     runs-on: ${{ matrix.os }}
