@@ -60,7 +60,7 @@ Inputs
 | `path` | Path to the probe workflow YAML file | No* | - |
 | `paths` | Multiple paths to workflow YAML files (newline-separated multiline string) | No* | - |
 | `version` | Version of probe to use (a release tag such as `v1.38.1`, or `latest`; a bare `1.38.1` is normalized to `v1.38.1`) | No | `latest` |
-| `before-run` | Checks to run on each workflow file before running any of them, separated by newlines or commas: `check`, `fmt` | No | - |
+| `before-run` | Checks to run on each workflow file before running any of them, separated by newlines or commas: `check` (with any arguments after it), `fmt` | No | - |
 | `options` | Command line options for probe when running the workflows (e.g., "--verbose --rt") | No | `` |
 | `workdir` | Working directory to change to before running probe | No | `` |
 | `install-only` | Install probe and add it to `PATH` without running a workflow (true/false/yes/1) | No | `false` |
@@ -84,7 +84,7 @@ Checking Workflows Before Running
 
 | Value | Runs |
 |-------|------|
-| `check` | `probe check <file>`, which finds what is wrong or weak in the workflow without running it |
+| `check` | `probe check <file>`, which finds what is wrong or weak in the workflow without running it. Arguments written after it are given before the file |
 | `fmt` | `probe fmt --check <file>`, which fails when the file is not laid out the way `probe fmt` writes it, and changes nothing |
 
 The checks run in the order given, and the step fails at the first that fails, before any workflow runs. `options` applies only to running the workflows. `check` and `fmt` need a version of probe that has them, such as `v1.44.0`:
@@ -101,6 +101,23 @@ The checks run in the order given, and the step fails at the first that fails, b
 ```
 
 The values can also be given on one line, as `before-run: check, fmt`. For any other subcommand, use `install-only`, or run `probe` in a later step: it is on `PATH` after the action has run.
+
+`check` takes the arguments written after it, which go before the file. On a pull request, `--base` compares each workflow with its version in the branch the pull request merges into, and warns where a test checks less than it did, such as a condition dropped or a `skipif` added. It needs that branch fetched, and a version of probe that has `--base`:
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+- uses: mozership/probe-action@v1.6.0
+  with:
+    path: tests/api-test.yml
+    before-run: |
+      check --base origin/${{ github.base_ref }}
+      fmt
+    options: --report github-summary
+```
+
+The arguments are split on whitespace and passed to probe as they are, with no shell, so none can hold a space or a comma. `fmt` takes no arguments.
 
 Installing Probe Only
 --
