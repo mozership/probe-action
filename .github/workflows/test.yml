@@ -10,7 +10,7 @@ jobs:
     name: Test Basic HTTP Functionality
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/serve
 
       - name: Test basic HTTP with default settings
@@ -34,7 +34,7 @@ jobs:
     name: Test Status Code Checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/serve
 
       - name: Test status code checking
@@ -50,7 +50,7 @@ jobs:
       matrix:
         probe-version: ['latest', 'v0.20.1']
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/serve
 
       - name: Test with probe ${{ matrix.probe-version }}
@@ -63,7 +63,7 @@ jobs:
     name: Test With Caching Disabled
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/serve
 
       - name: Run with cache disabled
@@ -77,7 +77,7 @@ jobs:
     name: Test Install Only
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install probe without running a workflow
         id: probe
@@ -98,7 +98,7 @@ jobs:
     name: Test Before Run
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/serve
 
       - name: Check workflows before running them
@@ -131,7 +131,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/serve
 
       - name: Test on ${{ matrix.os }}
@@ -144,9 +144,9 @@ jobs:
     name: Lint, Test, and Verify Build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'npm'
@@ -179,16 +179,16 @@ jobs:
     name: Test Marketplace
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/serve
 
       - name: Test single workflow
-        uses: mozership/probe-action@main
+        uses: mozership/probe-action@1ccc47f70937bb6e4842fb097992d3c4834284cb # v1.5.0
         with:
           path: test/basic-http.yml
 
       - name: Test multiple workflows
-        uses: mozership/probe-action@main
+        uses: mozership/probe-action@1ccc47f70937bb6e4842fb097992d3c4834284cb # v1.5.0
         with:
           paths: |
             test/basic-http.yml
