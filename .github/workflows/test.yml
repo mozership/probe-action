@@ -224,12 +224,12 @@ jobs:
       - uses: ./.github/actions/serve
 
       - name: Test single workflow
-        uses: mozership/probe-action@1ccc47f70937bb6e4842fb097992d3c4834284cb # v1.5.0
+        uses: mozership/probe-action@df945794eedfb79a71089a2f9f24bd9c9fa8fa9e # v1.6.0
         with:
           path: test/basic-http.yml
 
       - name: Test multiple workflows
-        uses: mozership/probe-action@1ccc47f70937bb6e4842fb097992d3c4834284cb # v1.5.0
+        uses: mozership/probe-action@df945794eedfb79a71089a2f9f24bd9c9fa8fa9e # v1.6.0
         with:
           paths: |
             test/basic-http.yml
